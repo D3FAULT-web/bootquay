@@ -1,0 +1,11 @@
+# Measured Linux environment. Empty Python package dependency set.
+# CLI ZIP uses the standard library only. External tools are OS prerequisites.
+debian=13.7
+python=3.12.16
+sqlite=3.55.0
+openssl=3.5.10
+coreutils=9.7
+# Optional rendering only
+graphviz=2.42.4
+# CI checks portability on hosted Ubuntu 24.04 with its preinstalled tools.
+# This inventory does not pin the hosted OS image.

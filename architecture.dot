@@ -1,0 +1,24 @@
+digraph BootQuay {
+graph [bgcolor="#f5f8fc", fontname="DejaVu Sans Bold", fontsize=20, label="BootQuay   /   Local recovery and admission", labelloc=t, pad=.32, ranksep=.46, nodesep=.32]
+node [shape=box style="rounded,filled" color="#244564" fillcolor="#e6eef8" fontname="DejaVu Sans" fontsize=12 margin=".19,.13"]
+edge [color="#466782" fontname="DejaVu Sans" fontsize=10 fontcolor="#244564"]
+collector [label="Read-only collector\nSynthetic profile + node key"]
+verifier [label="Verifier process\nPinned node key + reference"]
+gate [label="Dispatch gate\nBoot ID · ticket · live bytes",fillcolor="#143452",fontcolor=white]
+audit [label="SQLite\nIntent · tickets · outcomes"]
+hold [label="HOLD\nNo new output",fillcolor="#ffe3c9"]
+repair [label="Repair role\nSigned image + digest pin",fillcolor="#ffe3c9"]
+restore [label="Atomic replacement\nRead back · RECHECK"]
+worker [label="Fixed worker\nCount lines in checked bytes",fillcolor="#cbf0df"]
+result [label="Durable output\nOne path per job",fillcolor="#cbf0df"]
+collector -> verifier [label=" Ed25519 report"]
+verifier -> gate [label=" appraisal"]
+gate -> collector [label=" new challenge" constraint=false]
+gate -> audit [dir=both]
+gate -> worker [label=" admit"]
+worker -> result
+gate -> hold [label=" deny"]
+hold -> repair
+repair -> restore
+restore -> gate [label=" fresh evidence required" constraint=false]
+}

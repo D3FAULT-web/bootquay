@@ -1,0 +1,209 @@
+"""BootQuay local controller. Invoke from a trusted service account."""
+import contextlib
+import fcntl
+import hmac
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import subprocess
+import sys
+import time
+from primitives import digest, encode, install, read, ssl, sign, verify
+
+VERIFIER = Path(__file__).with_name('verifier.py')
+ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer'}
+BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+TTL = 30
+MIGRATIONS = [
+    """create table state(mode text);
+    insert into state values ('RECHECK');
+    create table tickets(nonce text primary key,job text,boot text,issued real,used int);
+    create table log(seq integer primary key,ts integer,actor text,job text,result text);
+    create table jobs(job text primary key,status text,expected text);""",
+    "alter table log add column evidence text default '';"
+]
+
+
+def migrate(db):
+    v = db.execute('pragma user_version').fetchone()[0]
+    if v > len(MIGRATIONS):
+        raise ValueError('future schema')
+    for i in range(v, len(MIGRATIONS)):
+        db.executescript(f'begin immediate; {MIGRATIONS[i]} pragma user_version={i+1}; commit;')
+
+
+def init(root):
+    root.mkdir(mode=0o700)
+    (root/'out').mkdir()
+    (root/'lock').touch()
+    for name in ('node','release'):
+        key = root/(name+'.key')
+        ssl('genpkey','-algorithm','ED25519','-out',key)
+        ssl('pkey','-in',key,'-pubout','-out',root/(name+'.pub'))
+    data = b'fixture=linux-lab\nsecure_boot_requested=yes\nrelease=1\n'
+    install(root/'profile', data)
+    install(root/'image', data)
+    install(root/'reference', digest(data).encode())
+    install(root/'image.sig', sign(root/'release.key',data))
+    (root/'release.key').unlink()
+    for role in set(ROLES.values()):
+        token = secrets.token_hex(32).encode()
+        install(root/(role+'.token'),token)
+        install(root/(role+'.hash'),digest(token).encode())
+    with contextlib.closing(sqlite3.connect(root/'db')) as db:
+        migrate(db)
+
+
+def tick():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def policy(root, db, nonce, job, raw):
+    row = db.execute('select * from tickets where nonce=?',(nonce,)).fetchone()
+    if not row:
+        return 'unknown'
+    if row[4]:
+        return 'used'
+    db.execute('update tickets set used=1 where nonce=?',(nonce,))
+    if row[1] != job or row[2] != BOOT:
+        return 'binding'
+    if not 0 <= tick()-row[3] < TTL:
+        return 'expired'
+    if len(raw)>4096:
+        return 'oversize'
+    challenge = dict(job=job,boot=BOOT,nonce=nonce)
+    try:
+        result = subprocess.run([sys.executable,'-B',VERIFIER,root,json.dumps(challenge)],
+                                input=raw,capture_output=True,timeout=3,check=True)
+        verdict = result.stdout.decode().strip()
+        if verdict != 'pass':
+            return verdict if verdict in ('ambiguous','signature','binding','drift','version',
+                                          'malformed','missing','incomplete') else 'offline'
+        if not 0 <= tick()-row[3] < TTL:
+            return 'expired'
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return 'offline'
+    try:
+        data = read(root/'profile')
+        if digest(data).encode()!=read(root/'reference'):
+            return 'live-drift'
+    except (OSError, ValueError):
+        return 'unreadable'
+    return data
+
+
+def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None):
+    role = ROLES[op]
+    with (root/'lock').open('rb') as lock, contextlib.closing(
+            sqlite3.connect(f'{root.absolute().as_uri()}/db?mode=rw',uri=True)) as db:
+        end = time.monotonic()+6
+        while True:
+            try:
+                fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= end:
+                    raise TimeoutError
+                time.sleep(.01)
+        db.execute('pragma synchronous=FULL')
+        db.execute('pragma max_page_count=8192')
+        migrate(db)
+        sql = db.execute
+
+        def record(reason, mode=None, actor=role, name=job):
+            if mode:
+                sql('update state set mode=?',(mode,))
+                if mode in ('HOLD','RESTORING'):
+                    sql('update tickets set used=1 where used=0')
+            sql('insert into log(ts,actor,job,result,evidence) values(?,?,?,?,?)',
+                (time.time_ns(),actor,name,reason,digest(raw) if raw else ''))
+            db.commit()
+            return reason
+
+        if not hmac.compare_digest(digest(token).encode(),read(root/(role+'.hash'))):
+            return record('forbidden',actor='unknown',name='-')
+        if op in ('issue','run') and not re.fullmatch('[a-z0-9]{1,32}',job):
+            return record('invalid-job',name='-')
+        for old, expected in sql("select job,expected from jobs where status='pending'").fetchall():
+            target = root/'out'/old
+            if target.exists():
+                if digest(read(target)) != expected:
+                    return record('output-conflict','HOLD',name=old)
+                sql("update jobs set status='done' where job=?",(old,))
+                record('reconciled','RECHECK',actor='system',name=old)
+            else:
+                sql('delete from jobs where job=?',(old,))
+                record('interrupted','HOLD',actor='system',name=old)
+        state = sql('select mode from state').fetchone()[0]
+        if op=='audit':
+            return dict(mode=state,events=sql('select * from log order by seq desc limit 100').fetchall())
+        if op=='restore':
+            try:
+                image = read(root/'image')
+                if digest(image).encode()!=read(root/'reference') or not verify(
+                        root/'release.pub',image,read(root/'image.sig')):
+                    return record('bad-package','HOLD')
+            except (OSError,ValueError,subprocess.SubprocessError):
+                return record('bad-package','HOLD')
+            if state=='RECHECK' and not sql('select 1 from tickets where used=0').fetchone() and (root/'profile').is_file() and not (root/'profile').is_symlink():
+                try:
+                    if read(root/'profile') == image:
+                        return record('already-restored')
+                except (OSError,ValueError):
+                    pass
+            record('restore-intent','RESTORING')
+            hook('intent')
+            install(root/'profile',image)
+            hook('replaced')
+            if read(root/'profile')!=image:
+                return record('restore-failed','HOLD')
+            return record('restored','RECHECK')
+        if sql('select 1 from jobs where job=?',(job,)).fetchone():
+            return record('already-done')
+        if state not in ('READY','RECHECK'):
+            return record('quarantined')
+        if op=='issue':
+            if sql('select count(*) from tickets').fetchone()[0]>=10000:
+                return record('capacity')
+            nonce = secrets.token_hex(32)
+            sql('insert into tickets values(?,?,?,?,0)',(nonce,job,BOOT,tick()))
+            record('issued')
+            return dict(job=job,nonce=nonce,boot=BOOT)
+        data = policy(root,db,nonce,job,raw)
+        if isinstance(data,str):
+            return record(data,'HOLD')
+        target = root/'out'/job
+        if target.exists():
+            return record('output-conflict','HOLD')
+        expected = str(data.count(b'\n')).encode()+b'\n'
+        sql("insert into jobs values(?,'pending',?)",(job,digest(expected)))
+        record('authorized')
+        hook('authorized')
+        output = subprocess.run(['/usr/bin/wc','-l'],input=data,capture_output=True,
+                                timeout=2,check=True).stdout
+        if output!=expected:
+            raise ValueError('worker')
+        install(target,output)
+        hook('published')
+        sql("update jobs set status='done' where job=?",(job,))
+        return record('done','READY')
+
+
+if __name__=='__main__':
+    os.umask(0o077)
+    root = Path(sys.argv[1]).resolve()
+    op = sys.argv[2]
+    if op=='init':
+        init(root)
+    else:
+        token = sys.stdin.buffer.readline(66).rstrip(b'\n')
+        args = sys.argv[3:]
+        if len(args)!={'issue':1,'audit':0,'restore':0,'run':2}[op]:
+            sys.exit('invalid arguments')
+        value = execute(root,token,op,*args,raw=sys.stdin.buffer.read(4097))
+        print(json.dumps(value))
+        sys.exit(0 if isinstance(value,dict) or value in
+                 ('done','already-done','restored','already-restored') else 2)
