@@ -4,7 +4,7 @@ import sys
 from bench import CASES, METHODS
 
 rows = [json.loads(s) for s in open(sys.argv[1])]
-assert len(rows)==147 and {(r['method'],r['case'],r['repeat']) for r in rows}=={
+assert len(rows)==len(METHODS)*len(CASES)*7 and {(r['method'],r['case'],r['repeat']) for r in rows}=={
     (m,c,i) for m in METHODS for c in CASES for i in range(7)}
 for m in METHODS:
     group = [r for r in rows if r['method']==m]

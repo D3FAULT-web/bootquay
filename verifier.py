@@ -1,12 +1,10 @@
 """Independent evidence appraisal. The caller owns freshness and policy."""
 import json
 import re
-import sys
-from pathlib import Path
-from primitives import encode, read, unique, verify
+from primitives import encode, unique
 
 
-def appraise(root, challenge, raw):
+def appraise(values, challenge, raw, verify):
     if not raw:
         return 'missing'
     try:
@@ -18,18 +16,14 @@ def appraise(root, challenge, raw):
             return 'incomplete'
         if type(b['version']) != int or not re.fullmatch('[0-9a-f]{128}', obj['signature']):
             return 'malformed'
-        if not verify(root/'node.pub', encode(b), bytes.fromhex(obj['signature'])):
+        if not verify(values['node.pub'], encode(b), bytes.fromhex(obj['signature'])):
             return 'signature'
         if b['version'] != 1:
             return 'version'
         if b['node'] != 'rack-01' or any(b[k] != v for k,v in challenge.items()):
             return 'binding'
-        if b['measurement'] != read(root/'reference').decode():
+        if b['measurement'] != values['reference'].decode():
             return 'drift'
         return 'pass'
     except (ValueError, TypeError, RecursionError) as e:
         return 'ambiguous' if str(e) == 'ambiguous' else 'malformed'
-
-
-if __name__ == '__main__':
-    print(appraise(Path(sys.argv[1]), json.loads(sys.argv[2]), sys.stdin.buffer.read(4097)))

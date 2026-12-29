@@ -1,5 +1,5 @@
 # Measured Linux environment. Empty Python package dependency set.
-# CLI ZIP uses the standard library only. External tools are OS prerequisites.
+# Controller uses stdlib. Worker uses the system packages listed below.
 debian=13.7
 python=3.12.16
 sqlite=3.55.0
@@ -9,3 +9,9 @@ coreutils=9.7
 graphviz=2.42.4
 # CI checks portability on hosted Ubuntu 24.04 with its preinstalled tools.
 # This inventory does not pin the hosted OS image.
+# 0.2 filtered workers (Debian system packages, separate from controller)
+worker_python=/usr/bin/python3
+worker_version=3.13.5
+worker_cryptography=43.0.0
+libseccomp.so.2=2.6.0
+linux_x86_64=6.18.64

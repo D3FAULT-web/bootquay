@@ -1,15 +1,20 @@
-"""No writes to the profile, trust store or decision database."""
-import json
+"""Trusted launcher for a read-only snapshot collector."""
 from pathlib import Path
 import sys
-from primitives import read, digest, encode, sign
+import channel
 
 
 def report(root, challenge):
-    body = dict(challenge, version=1, node='rack-01',
-                measurement=digest(read(root/'profile')))
-    return encode(dict(body=body, signature=sign(root/'node.key', encode(body)).hex()))
+    return channel.invoke(root, 'collect', challenge)
 
 
 if __name__ == '__main__':
-    print(report(Path(sys.argv[1]), json.loads(sys.stdin.buffer.read(1024))).decode())
+    # Parse external challenge only in the filtered child.
+    from primitives import read, encode
+    root = Path(sys.argv[1])
+    fields = {k:read(root/k).hex() for k in channel.FIELDS['collect']}
+    raw = sys.stdin.buffer.read(1025)
+    if len(raw) > 1024:
+        sys.exit(2)
+    print(channel.exchange(channel.WORKER, 'collect',
+          encode([fields,None,raw.hex()])).decode())

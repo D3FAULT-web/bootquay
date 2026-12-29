@@ -12,3 +12,18 @@ All links opened 2026-12-29 WIB. The references describe platform and protocol c
 | Observed | All seven manual returns remained held in BootQuay. Every controlled recovery produced a fresh output. | [Rows](evidence/raw.jsonl), [aggregation](evidence/summary.txt), [second run](evidence/replay.log) |
 | Inference | When authorized repair is required, checking only the latest signed state loses information about the intervention. | The two signed arms differ in latch behavior. A less strict policy can prefer availability. |
 | Untested | Genuine boot provenance, physical recovery, power cuts, scale and service isolation. | No VM, vTPM, TPM, BIOS, BMC or production access. No conformity claim. |
+
+## 0.2.0 evidence update · accessed 2026-12-30 WIB
+
+The preceding observations belong to 0.1.0. Its five external links were reopened. The following sources and observations apply to this release.
+
+| Class | Claim | Supporting section or data |
+|---|---|---|
+| Source | Syscall filtering reduces available kernel operations and needs additional information-flow protections. | [Linux kernel documentation, online edition, Seccomp BPF, Introduction and Usage](https://docs.kernel.org/userspace-api/seccomp_filter.html) |
+| Source | A verifier may convey an appraisal to a relying party that applies its own policy. | [RFC 9334, January 2023, §5.2](https://www.rfc-editor.org/rfc/rfc9334.html) |
+| Source | The library provides Ed25519 signing and verification, including InvalidSignature. | [cryptography 43.0.0, Signing and Verification](https://cryptography.io/en/43.0.0/hazmat/primitives/asymmetric/ed25519/) |
+| Source | Resilience includes protection, detection and recovery. | [NIST SP 800-193, May 2018, Abstract](https://csrc.nist.gov/pubs/sp/800/193/final) |
+| Observed | 90 denied path opens with successful matched controls. Socket controls also denied. | [Probe records](evidence/v2/access.jsonl), [counts](evidence/v2/access.txt) |
+| Observed | Both latched gates met the publication policy in all 49 trials each. | [Trials](evidence/v2/raw.jsonl), [summary](evidence/v2/summary.txt), [replay](evidence/v2/check.txt) |
+| Inference | Admission outcomes alone missed the difference in file access. Socket denial cannot be attributed to this filter on this host. | [Method and limits](ISOLATION.md) |
+| Untested | Genuine platform state, malicious controller, cross-account isolation, persistent service operation, power failure and stale database recovery. | No conformity or deployment claim. |

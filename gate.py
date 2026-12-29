@@ -13,7 +13,9 @@ import sys
 import time
 from primitives import digest, encode, install, read, ssl, sign, verify
 
-VERIFIER = Path(__file__).with_name('verifier.py')
+import channel
+
+VERIFIER = channel.WORKER
 ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer'}
 BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 TTL = 30
@@ -76,15 +78,13 @@ def policy(root, db, nonce, job, raw):
         return 'oversize'
     challenge = dict(job=job,boot=BOOT,nonce=nonce)
     try:
-        result = subprocess.run([sys.executable,'-B',VERIFIER,root,json.dumps(challenge)],
-                                input=raw,capture_output=True,timeout=3,check=True)
-        verdict = result.stdout.decode().strip()
+        verdict = channel.invoke(root, 'verify', challenge, raw, VERIFIER).decode()
         if verdict != 'pass':
             return verdict if verdict in ('ambiguous','signature','binding','drift','version',
                                           'malformed','missing','incomplete') else 'offline'
         if not 0 <= tick()-row[3] < TTL:
             return 'expired'
-    except (OSError, subprocess.SubprocessError, UnicodeError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return 'offline'
     try:
         data = read(root/'profile')
@@ -142,9 +142,12 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             return dict(mode=state,events=sql('select * from log order by seq desc limit 100').fetchall())
         if op=='restore':
             try:
-                image = read(root/'image')
+                fields = {k:read(root/k) for k in channel.FIELDS['repair']}
+                if channel.repair(fields) != b'approved':
+                    return record('bad-package','HOLD')
+                image = fields['image']
                 if digest(image).encode()!=read(root/'reference') or not verify(
-                        root/'release.pub',image,read(root/'image.sig')):
+                        root/'release.pub',image,fields['image.sig']):
                     return record('bad-package','HOLD')
             except (OSError,ValueError,subprocess.SubprocessError):
                 return record('bad-package','HOLD')

@@ -11,11 +11,15 @@ from collect import report
 from inspect_lab import GOLD, inspect
 from primitives import read, digest, install
 
-METHODS = ['digest','signed','bootquay']
+METHODS = ['digest','signed','ambient','bootquay']
 CASES = ['healthy','missing','bad-signature','offline','drift','manual-return','recovery']
 
 
 def trial(method,case):
+    if method == 'ambient':
+        from controls import comparison
+        with comparison():
+            return dict(trial('bootquay',case), method=method)
     with tempfile.TemporaryDirectory() as temp:
         r = Path(temp)/'lab'
         gate.init(r)
@@ -82,5 +86,5 @@ def trial(method,case):
 if __name__=='__main__':
     for i in range(7):
         for case in CASES:
-            for method in METHODS[i%3:]+METHODS[:i%3]:
+            for method in METHODS[i%len(METHODS):]+METHODS[:i%len(METHODS)]:
                 print(json.dumps(dict(trial(method,case),repeat=i)),flush=True)
