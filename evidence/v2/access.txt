@@ -1,0 +1,8 @@
+ambient read 45 allowed 45 denied 0
+ambient write 45 allowed 45 denied 0
+ambient socket 3 allowed 0 denied 3
+ambient fork 3 allowed 3 denied 0
+filtered read 45 allowed 0 denied 45
+filtered write 45 allowed 0 denied 45
+filtered socket 3 allowed 0 denied 3
+filtered fork 3 allowed 0 denied 3

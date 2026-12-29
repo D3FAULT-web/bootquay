@@ -1,24 +1,34 @@
 digraph BootQuay {
-graph [bgcolor="#f5f8fc", fontname="DejaVu Sans Bold", fontsize=20, label="BootQuay   /   Local recovery and admission", labelloc=t, pad=.32, ranksep=.46, nodesep=.32]
-node [shape=box style="rounded,filled" color="#244564" fillcolor="#e6eef8" fontname="DejaVu Sans" fontsize=12 margin=".19,.13"]
-edge [color="#466782" fontname="DejaVu Sans" fontsize=10 fontcolor="#244564"]
-collector [label="Read-only collector\nSynthetic profile + node key"]
-verifier [label="Verifier process\nPinned node key + reference"]
-gate [label="Dispatch gate\nBoot ID · ticket · live bytes",fillcolor="#143452",fontcolor=white]
-audit [label="SQLite\nIntent · tickets · outcomes"]
-hold [label="HOLD\nNo new output",fillcolor="#ffe3c9"]
-repair [label="Repair role\nSigned image + digest pin",fillcolor="#ffe3c9"]
-restore [label="Atomic replacement\nRead back · RECHECK"]
-worker [label="Fixed worker\nCount lines in checked bytes",fillcolor="#cbf0df"]
-result [label="Durable output\nOne path per job",fillcolor="#cbf0df"]
-collector -> verifier [label=" Ed25519 report"]
-verifier -> gate [label=" appraisal"]
-gate -> collector [label=" new challenge" constraint=false]
-gate -> audit [dir=both]
-gate -> worker [label=" admit"]
+graph [bgcolor="#f3f7fa", fontname="DejaVu Sans Bold", fontsize=19, label="BootQuay   /   Admission after recovery", labelloc=t, pad=.35, ranksep=.48, nodesep=.38]
+node [shape=box style="rounded,filled" color="#23425d" fillcolor="#e6eef8" fontname="DejaVu Sans" fontsize=12 margin=".19,.13"]
+edge [color="#456784" fontname="DejaVu Sans" fontsize=10 fontcolor="#244564"]
+subgraph cluster_sec {
+label="Restricted processes   ·   pipe input only   ·   no path opens"
+fontsize=13
+color="#629595"
+style="rounded,dashed"
+node [fillcolor="#d9f1ea"]
+collect [label="Collector\nProfile + software key"]
+verify [label="Verifier\nPublic key + reference"]
+package [label="Package check\nImage + signature + pins"]
+{rank=same; collect;verify;package}
+collect -> verify [label=" report via gate"]
+}
+gate [label="Trusted controller\nTicket · boot ID · live bytes",fillcolor="#143452",fontcolor=white]
+db [label="SQLite\nIntent · roles in audit · tickets"]
+hold [label="HOLD\nDispatch blocked",fillcolor="#ffe1c7"]
+repair [label="Authorized repair\nRecheck signature and pin",fillcolor="#ffe1c7"]
+restore [label="RESTORING → RECHECK\nReplace · sync · read back"]
+worker [label="Fixed worker\nCount lines in checked bytes"]
+result [label="Durable output\nOne path per job"]
+gate -> collect [label=" fresh ticket" constraint=false]
+verify -> gate [label=" verdict"]
+gate -> db [dir=both]
+gate -> worker [label=" allow"]
 worker -> result
 gate -> hold [label=" deny"]
 hold -> repair
+package -> repair [label=" approval"]
 repair -> restore
-restore -> gate [label=" fresh evidence required" constraint=false]
+restore -> gate [label=" verify again" constraint=false]
 }

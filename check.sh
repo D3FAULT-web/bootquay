@@ -8,9 +8,14 @@ source "$tmp/venv/bin/activate"
 python3 -V
 openssl version
 python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
+/usr/bin/python3 -ISB -c 'import sys; sys.path.append("/usr/lib/python3/dist-packages"); import cryptography; print(sys.version, cryptography.__version__)'
+python3 access_summary.py evidence/v2/access.jsonl > "$tmp/access"
+diff -u evidence/v2/access.txt "$tmp/access"
+python3 probe.py > "$tmp/live"
+python3 access_summary.py "$tmp/live"
 python3 -m unittest -v
-python3 summarize.py evidence/raw.jsonl > "$tmp/summary"
-diff -u evidence/summary.txt "$tmp/summary"
+python3 summarize.py evidence/v2/raw.jsonl > "$tmp/summary"
+diff -u evidence/v2/summary.txt "$tmp/summary"
 python3 bench.py > "$tmp/data"
 python3 summarize.py "$tmp/data"
 python3 build.py "$tmp/a.zip"

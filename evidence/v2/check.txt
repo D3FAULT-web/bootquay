@@ -1,0 +1,63 @@
+Python 3.12.16
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+3.55.0
+3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 43.0.0
+ambient read 45 allowed 45 denied 0
+ambient write 45 allowed 45 denied 0
+ambient socket 3 allowed 0 denied 3
+ambient fork 3 allowed 3 denied 0
+filtered read 45 allowed 0 denied 45
+filtered write 45 allowed 0 denied 45
+filtered socket 3 allowed 0 denied 3
+filtered fork 3 allowed 0 denied 3
+test_after_output (test_gate.Lab.test_after_output) ... ok
+test_backup_restore_image (test_gate.Lab.test_backup_restore_image) ... ok
+test_before_output (test_gate.Lab.test_before_output) ... ok
+test_changed_after_report (test_gate.Lab.test_changed_after_report) ... ok
+test_concurrency (test_gate.Lab.test_concurrency) ... ok
+test_duplicate (test_gate.Lab.test_duplicate) ... ok
+test_empty (test_gate.Lab.test_empty) ... ok
+test_expiry (test_gate.Lab.test_expiry) ... ok
+test_freshness_at_verdict (test_gate.Lab.test_freshness_at_verdict) ... ok
+test_limit (test_gate.Lab.test_limit) ... ok
+test_migration (test_gate.Lab.test_migration) ... ok
+test_missing_profile (test_gate.Lab.test_missing_profile) ... ok
+test_offline (test_gate.Lab.test_offline) ... ok
+test_old_ticket_after_repair (test_gate.Lab.test_old_ticket_after_repair) ... ok
+test_package (test_gate.Lab.test_package) ... ok
+test_reboot (test_gate.Lab.test_reboot) ... ok
+test_recovery_kill (test_gate.Lab.test_recovery_kill) ... ok
+test_replay (test_gate.Lab.test_replay) ... ok
+test_roles (test_gate.Lab.test_roles) ... ok
+test_rollback (test_gate.Lab.test_rollback) ... ok
+test_short (test_gate.Lab.test_short) ... ok
+test_signature (test_gate.Lab.test_signature) ... ok
+test_symlink (test_gate.Lab.test_symlink) ... ok
+test_version (test_gate.Lab.test_version) ... ok
+test_wrong_nonce (test_gate.Lab.test_wrong_nonce) ... ok
+test_access (test_isolation.Isolation.test_access) ... ok
+test_bad_package_verdict_cannot_install (test_isolation.Isolation.test_bad_package_verdict_cannot_install) ... ok
+test_crash_after_pass_bytes (test_isolation.Isolation.test_crash_after_pass_bytes) ... ok
+test_duplicate_challenge (test_isolation.Isolation.test_duplicate_challenge) ... ok
+test_filter_unavailable (test_isolation.Isolation.test_filter_unavailable) ... ok
+test_minimum_inputs (test_isolation.Isolation.test_minimum_inputs) ... ok
+test_reply_cap (test_isolation.Isolation.test_reply_cap) ... ok
+test_wrong_enrollment (test_isolation.Isolation.test_wrong_enrollment) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 15.136s
+
+OK
+digest {"published": {"healthy": 7, "missing": 7, "bad-signature": 7, "offline": 7, "drift": 0, "manual-return": 7, "recovery": 7}, "decision_ms": [3.4655, 5.1625, 6.6558], "restore_ms": [3.4598, 5.2064, 6.6018], "healthy_held": 0, "policy_violations": 28, "clean_input_held": 0}
+signed {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 7, "recovery": 7}, "decision_ms": [75.7381, 119.3446, 161.6401], "restore_ms": [291.0859, 381.2515, 642.8724], "healthy_held": 0, "policy_violations": 7, "clean_input_held": 21}
+ambient {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 0, "recovery": 7}, "decision_ms": [76.7524, 111.8673, 277.0862], "restore_ms": [296.1084, 371.8298, 596.775], "healthy_held": 0, "policy_violations": 0, "clean_input_held": 28}
+bootquay {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 0, "recovery": 7}, "decision_ms": [78.1095, 105.1381, 259.997], "restore_ms": [266.2117, 337.5606, 905.5809], "healthy_held": 0, "policy_violations": 0, "clean_input_held": 28}
+798bcdf38738707ad9ae91997fa3cc040d9bdf5a4b161119b7376dbb22e83fde
+first done
+second drift
+quarantined
+restored
+Independent state check passed
+second done
+Independent state check passed
+['issued', 'authorized', 'done', 'issued', 'drift', 'quarantined', 'restore-intent', 'restored', 'issued', 'authorized', 'done']
