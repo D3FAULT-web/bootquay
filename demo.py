@@ -29,7 +29,15 @@ with tempfile.TemporaryDirectory() as t:
     (root/'profile').write_bytes(b'unapproved fixture\n')
     batch('second',2)
     print(cli('dispatch','issue','second',rc=2))
-    print(cli('repair','restore'))
+    # Remove the worker only from an isolated copy of the runtime.
+    import shutil
+    offline = Path(t)/'offline'
+    offline.mkdir()
+    for name in ('gate.py','recovery.py','channel.py','primitives.py'):
+        shutil.copyfile(name,offline/name)
+    for role,op,rc in [('repair','restore',2),('custodian','rescue',0)]:
+        token = (root/(role+'.token')).read_bytes()+b'\n'
+        print(json.loads(call(offline/'gate.py',root,op,data=token,rc=rc)))
     print(call('inspect_lab.py',root,'RECHECK','first').decode().strip())
     batch('second')
     print(call('inspect_lab.py',root,'READY','first','second').decode().strip())

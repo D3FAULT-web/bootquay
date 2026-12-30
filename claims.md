@@ -27,3 +27,14 @@ The preceding observations belong to 0.1.0. Its five external links were reopene
 | Observed | Both latched gates met the publication policy in all 49 trials each. | [Trials](evidence/v2/raw.jsonl), [summary](evidence/v2/summary.txt), [replay](evidence/v2/check.txt) |
 | Inference | Admission outcomes alone missed the difference in file access. Socket denial cannot be attributed to this filter on this host. | [Method and limits](ISOLATION.md) |
 | Untested | Genuine platform state, malicious controller, cross-account isolation, persistent service operation, power failure and stale database recovery. | No conformity or deployment claim. |
+
+## 0.3 update · accessed 2026-12-31 WIB
+
+| Class | Claim | Support |
+|---|---|---|
+| Source | Protection, detection and recovery are complementary platform resilience goals. | [NIST SP 800-193, final May 2018, Abstract](https://csrc.nist.gov/pubs/sp/800/193/final) |
+| Source | A nonce design requires tracked state. | [RFC 9334, January 2023, §10.2 and discussion of Figure 11](https://www.rfc-editor.org/rfc/rfc9334.html) |
+| Source | OpenSSL supports Ed25519 verification with pkeyutl. | [OpenSSL 3.5, Options and ED25519 AND ED448 ALGORITHMS](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/) |
+| Observed | The two-credential route restored six profiles during six worker outages. No rescue proceeded with a damaged signature or absent second operator. | [Incident rows](evidence/v3/raw.jsonl), [derived results](evidence/v3/summary.txt), [fresh replay](evidence/v3/check.txt) |
+| Inference | Removing the shared worker dependency can help stage repairs during downtime. The measurements do not establish shorter service downtime. | [Protocol and comparison](RESCUE.md) |
+| Untested | Independent human identity, hardware identity, corrupted controller, loss of both crypto paths and physical recovery. | Software fixture only. |

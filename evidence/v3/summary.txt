@@ -1,0 +1,12 @@
+filtered normal restored 6 attempt_ms [102.167, 151.387, 355.435] return_ms [192.073, 238.376, 337.462]
+filtered outage restored 0 attempt_ms [23.492, 28.441, 33.362] return_ms [320.091, 466.09, 585.559]
+filtered damage restored 0 attempt_ms [9.022, 15.936, 29.373] return_ms None
+filtered alone restored 0 attempt_ms [25.668, 38.72, 45.163] return_ms None
+direct normal restored 6 attempt_ms [10.941, 15.95, 16.742] return_ms [229.174, 292.264, 377.032]
+direct outage restored 6 attempt_ms [12.292, 16.193, 29.661] return_ms [350.902, 408.133, 685.256]
+direct damage restored 0 attempt_ms [10.832, 18.57, 25.614] return_ms None
+direct alone restored 6 attempt_ms [9.71, 15.177, 22.883] return_ms None
+dual normal restored 6 attempt_ms [85.193, 136.718, 200.674] return_ms [240.219, 298.971, 660.07]
+dual outage restored 6 attempt_ms [30.249, 50.031, 78.071] return_ms [352.815, 465.868, 791.998]
+dual damage restored 0 attempt_ms [8.473, 11.855, 16.084] return_ms None
+dual alone restored 0 attempt_ms [25.718, 43.465, 69.577] return_ms None

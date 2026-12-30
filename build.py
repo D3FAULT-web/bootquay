@@ -4,5 +4,5 @@ from pathlib import Path
 import sys
 
 with ZipFile(sys.argv[1],'w') as z:
-    for name in ('gate.py','worker.py','channel.py','primitives.py','collect.py','verifier.py','demo.py','inspect_lab.py'):
+    for name in ('gate.py','recovery.py','worker.py','channel.py','primitives.py','collect.py','verifier.py','demo.py','inspect_lab.py'):
         z.writestr(ZipInfo(name),Path(name).read_bytes())

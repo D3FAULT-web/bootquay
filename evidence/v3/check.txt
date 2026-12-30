@@ -1,0 +1,86 @@
+Python 3.12.16
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+3.55.0
+3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0] 43.0.0
+ambient read 51 allowed 51 denied 0
+ambient write 51 allowed 51 denied 0
+ambient socket 3 allowed 0 denied 3
+ambient fork 3 allowed 3 denied 0
+filtered read 51 allowed 0 denied 51
+filtered write 51 allowed 0 denied 51
+filtered socket 3 allowed 0 denied 3
+filtered fork 3 allowed 0 denied 3
+test_after_output (test_gate.Lab.test_after_output) ... ok
+test_backup_restore_image (test_gate.Lab.test_backup_restore_image) ... ok
+test_before_output (test_gate.Lab.test_before_output) ... ok
+test_changed_after_report (test_gate.Lab.test_changed_after_report) ... ok
+test_concurrency (test_gate.Lab.test_concurrency) ... ok
+test_duplicate (test_gate.Lab.test_duplicate) ... ok
+test_empty (test_gate.Lab.test_empty) ... ok
+test_expiry (test_gate.Lab.test_expiry) ... ok
+test_freshness_at_verdict (test_gate.Lab.test_freshness_at_verdict) ... ok
+test_limit (test_gate.Lab.test_limit) ... ok
+test_migration (test_gate.Lab.test_migration) ... ok
+test_missing_profile (test_gate.Lab.test_missing_profile) ... ok
+test_offline (test_gate.Lab.test_offline) ... ok
+test_old_ticket_after_repair (test_gate.Lab.test_old_ticket_after_repair) ... ok
+test_package (test_gate.Lab.test_package) ... ok
+test_reboot (test_gate.Lab.test_reboot) ... ok
+test_recovery_kill (test_gate.Lab.test_recovery_kill) ... ok
+test_replay (test_gate.Lab.test_replay) ... ok
+test_roles (test_gate.Lab.test_roles) ... ok
+test_rollback (test_gate.Lab.test_rollback) ... ok
+test_short (test_gate.Lab.test_short) ... ok
+test_signature (test_gate.Lab.test_signature) ... ok
+test_symlink (test_gate.Lab.test_symlink) ... ok
+test_version (test_gate.Lab.test_version) ... ok
+test_wrong_nonce (test_gate.Lab.test_wrong_nonce) ... ok
+test_access (test_isolation.Isolation.test_access) ... ok
+test_bad_package_verdict_cannot_install (test_isolation.Isolation.test_bad_package_verdict_cannot_install) ... ok
+test_crash_after_pass_bytes (test_isolation.Isolation.test_crash_after_pass_bytes) ... ok
+test_duplicate_challenge (test_isolation.Isolation.test_duplicate_challenge) ... ok
+test_filter_unavailable (test_isolation.Isolation.test_filter_unavailable) ... ok
+test_minimum_inputs (test_isolation.Isolation.test_minimum_inputs) ... ok
+test_reply_cap (test_isolation.Isolation.test_reply_cap) ... ok
+test_wrong_enrollment (test_isolation.Isolation.test_wrong_enrollment) ... ok
+test_crash_before_and_after (test_rescue.Rescue.test_crash_before_and_after) ... ok
+test_credential_and_retry (test_rescue.Rescue.test_credential_and_retry) ... ok
+test_expiry_and_boot (test_rescue.Rescue.test_expiry_and_boot) ... ok
+test_forged_pass (test_rescue.Rescue.test_forged_pass) ... ok
+test_legacy (test_rescue.Rescue.test_legacy) ... ok
+test_negative_appraisal_revokes (test_rescue.Rescue.test_negative_appraisal_revokes) ... ok
+test_old_approval_and_fresh_batch (test_rescue.Rescue.test_old_approval_and_fresh_batch) ... ok
+test_openssl_outage (test_rescue.Rescue.test_openssl_outage) ... ok
+test_tamper_between_operators (test_rescue.Rescue.test_tamper_between_operators) ... ok
+test_write_failure (test_rescue.Rescue.test_write_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 19.517s
+
+OK
+filtered normal restored 6 attempt_ms [99.356, 154.876, 207.445] return_ms [268.725, 301.385, 445.347]
+filtered outage restored 0 attempt_ms [22.324, 44.0, 64.111] return_ms [322.674, 349.176, 991.546]
+filtered damage restored 0 attempt_ms [8.75, 14.402, 48.902] return_ms None
+filtered alone restored 0 attempt_ms [18.592, 23.672, 78.151] return_ms None
+direct normal restored 6 attempt_ms [7.759, 10.849, 30.895] return_ms [181.732, 226.768, 509.78]
+direct outage restored 6 attempt_ms [7.144, 17.531, 24.568] return_ms [266.183, 523.48, 863.278]
+direct damage restored 0 attempt_ms [8.923, 10.518, 50.701] return_ms None
+direct alone restored 6 attempt_ms [11.781, 14.122, 39.423] return_ms None
+dual normal restored 6 attempt_ms [120.226, 170.012, 330.279] return_ms [205.054, 271.476, 559.997]
+dual outage restored 6 attempt_ms [32.316, 61.261, 168.856] return_ms [376.993, 536.041, 633.222]
+dual damage restored 0 attempt_ms [11.422, 18.093, 31.828] return_ms None
+dual alone restored 0 attempt_ms [24.383, 31.779, 97.077] return_ms None
+digest {"published": {"healthy": 7, "missing": 7, "bad-signature": 7, "offline": 7, "drift": 0, "manual-return": 7, "recovery": 7}, "decision_ms": [1.8939, 3.8678, 6.9554], "restore_ms": [2.2116, 3.8114, 85.0233], "healthy_held": 0, "policy_violations": 28, "clean_input_held": 0}
+signed {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 7, "recovery": 7}, "decision_ms": [85.1771, 134.6589, 189.0741], "restore_ms": [303.3579, 384.4253, 505.0804], "healthy_held": 0, "policy_violations": 7, "clean_input_held": 21}
+ambient {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 0, "recovery": 7}, "decision_ms": [87.9948, 149.1613, 225.253], "restore_ms": [287.6583, 426.1622, 641.3353], "healthy_held": 0, "policy_violations": 0, "clean_input_held": 28}
+bootquay {"published": {"healthy": 7, "missing": 0, "bad-signature": 0, "offline": 0, "drift": 0, "manual-return": 0, "recovery": 7}, "decision_ms": [106.8259, 123.2785, 352.4465], "restore_ms": [315.0284, 424.7204, 515.1521], "healthy_held": 0, "policy_violations": 0, "clean_input_held": 28}
+f25e436a2db9d24b0f6ad5ba7c9a0999db73580ea977cf2b3effd52a8c34eb6b
+first done
+second drift
+quarantined
+appraiser-offline
+restored
+Independent state check passed
+second done
+Independent state check passed
+['issued', 'authorized', 'done', 'issued', 'drift', 'quarantined', 'appraiser-offline', 'rescue-intent', 'restored', 'issued', 'authorized', 'done']

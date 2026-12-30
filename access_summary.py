@@ -6,6 +6,8 @@ rows = [json.loads(line) for line in open(sys.argv[1])]
 assert len(rows) == 6
 files = 'db lock node.key node.pub reference profile image image.sig release.pub'.split()
 files.extend(role+'.'+ext for role in ('repair','dispatch','observer') for ext in ('hash','token'))
+if 'read custodian.token' in rows[0]['results']:
+    files.extend(['custodian.token','custodian.hash'])
 for mode in ('ambient','filtered'):
     group = [r for r in rows if r['mode']==mode]
     assert sorted(r['role'] for r in group)==['collect','repair','verify']

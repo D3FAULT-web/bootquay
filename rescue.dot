@@ -1,0 +1,24 @@
+digraph Rescue {
+ graph [bgcolor="#F6F8FB" pad=0.4 nodesep=0.32 ranksep=0.42 fontname="DejaVu Sans" labelloc=t labeljust=l fontsize=19 fontcolor="#123550" label="BootQuay   /   Recovery during a worker outage\n "]
+ node [shape=box style="filled,rounded" margin="0.23,0.15" fontname="DejaVu Sans" fontsize=12 fillcolor=white color="#A1B6CC" fontcolor="#143552"]
+ edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.65 color="#58758A" fontcolor="#334E68"]
+ hold [label="HOLD    •    Dispatch blocked\nRepair operator submits pinned image" fillcolor="#173650" fontcolor=white]
+ sig [label="Controller   /   OpenSSL\nDigest + release signature"]
+ app [label="Filtered package worker"]
+ stop [label="Remain on HOLD\nNo repair grant" fillcolor="#FFE3D9"]
+ second [label="Custodian   /   second credential\nSame boot  •  under 30 s  •  same package\nRepeat digest and signature checks" fillcolor="#FFF0CB"]
+ install [label="RESTORING    •    SQLite intent\nConsume grant and tickets\nReplace profile and verify bytes"]
+ check [label="RECHECK    •    No batch yet\nFresh report + verifier + controller check"]
+ done [label="Publish one local line count\nREADY" fillcolor="#116A61" fontcolor=white]
+ hold -> sig
+ sig -> stop [label=" rejected"]
+ sig -> app [label=" authentic"]
+ app -> stop [label=" disagrees"]
+ app -> second [label=" unavailable"]
+ second -> stop [label=" denied"]
+ app -> install [label=" approved"]
+ second -> install [label=" authorized"]
+ install -> check
+ check -> done [label=" admitted"]
+ check -> hold [label=" evidence fails" constraint=false]
+}
