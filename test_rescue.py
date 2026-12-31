@@ -140,7 +140,7 @@ class Rescue(unittest.TestCase):
     def test_legacy(self):
         (self.r/'custodian.hash').unlink()
         with sqlite3.connect(self.r/'db') as db:
-            db.executescript('drop table window; pragma user_version=2;')
+            db.executescript('drop table custody; drop table window; pragma user_version=2;')
         self.arm()
         self.assertEqual(gate.execute(*self.args),'not-enrolled')
         self.assertEqual(gate.execute(self.r,self.a,'restore'),'restored')

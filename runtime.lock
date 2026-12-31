@@ -15,3 +15,5 @@ worker_version=3.13.5
 worker_cryptography=43.0.0
 libseccomp.so.2=2.6.0
 linux_x86_64=6.18.64
+# 0.4 uses the same exact lab versions. No pip packages added.
+# SQL migration uses SQLite >=3.38. No network install in check.sh.

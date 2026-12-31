@@ -15,9 +15,11 @@ from primitives import digest, encode, install, read, ssl, sign, verify
 
 import channel
 import recovery
+import custody
 
 VERIFIER = channel.WORKER
-ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer', 'rescue':'custodian'}
+ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer', 'rescue':'custodian',
+         'revoke':'officer', 'enroll':'officer', 'complete':'repair'}
 BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 TTL = 30
 MIGRATIONS = [
@@ -27,7 +29,8 @@ MIGRATIONS = [
     create table log(seq integer primary key,ts integer,actor text,job text,result text);
     create table jobs(job text primary key,status text,expected text);""",
     "alter table log add column evidence text default '';",
-    'create table window(slot integer primary key check(slot=1), boot text, issued real, package text);'
+    'create table window(slot integer primary key check(slot=1), boot text, issued real, package text);',
+    custody.SCHEMA
 ]
 
 
@@ -128,10 +131,39 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             db.commit()
             return reason
 
+        epoch, pub = sql('select epoch,pub from custody order by epoch desc limit 1').fetchone()
+        if op=='rescue' and epoch:
+            return record('bearer-disabled',actor='unknown',name='-')
+        if role=='officer' and not (root/'officer.hash').exists():
+            return record('not-enrolled',actor='unknown',name='-')
         if op=='rescue' and not (root/'custodian.hash').exists():
             return record('not-enrolled',actor='unknown',name='-')
         if not hmac.compare_digest(digest(token).encode(),read(root/(role+'.hash'))):
             return record('forbidden',actor='unknown',name='-')
+        if role=='officer':
+            if not re.fullmatch('[0-9]{1,8}', job) or job != str(epoch):
+                return record('epoch-conflict',name='-')
+            if op=='revoke':
+                if raw:
+                    return record('unexpected-input')
+                if epoch and pub is None:
+                    return record('already-revoked')
+                new = None
+            else:
+                if not epoch or pub is not None:
+                    return record('revoke-first')
+                if not custody.public_key(raw):
+                    return record('invalid-key')
+                if sql('select 1 from custody where pub=?',(raw,)).fetchone():
+                    return record('retired-key')
+                new = raw
+            sql('insert into custody values(?,?)',(epoch+1,new))
+            hook('staged')
+            result = record('revoked' if new is None else 'enrolled','HOLD')
+            hook('committed')
+            return result
+        if epoch and not pub and op in ('issue','run'):
+            return record('custody-suspended','HOLD',name='-')
         if op in ('issue','run') and not re.fullmatch('[a-z0-9]{1,32}',job):
             return record('invalid-job',name='-')
         for old, expected in sql("select job,expected from jobs where status='pending'").fetchall():
@@ -140,18 +172,22 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                 if digest(read(target)) != expected:
                     return record('output-conflict','HOLD',name=old)
                 sql("update jobs set status='done' where job=?",(old,))
-                record('reconciled','RECHECK',actor='system',name=old)
+                record('reconciled','HOLD' if sql('select mode from state').fetchone()[0]=='HOLD' else 'RECHECK',actor='system',name=old)
             else:
                 sql('delete from jobs where job=?',(old,))
                 record('interrupted','HOLD',actor='system',name=old)
         state = sql('select mode from state').fetchone()[0]
         if op=='audit':
-            return dict(mode=state,events=sql('select * from log order by seq desc limit 100').fetchall())
-        if op in ('restore','rescue'):
-            if raw:
+            return dict(mode=state,epoch=epoch,signer=digest(pub) if pub else None,events=sql('select * from log order by seq desc limit 100').fetchall())
+        if op in ('restore','rescue','complete'):
+            if op=='complete' and (not pub or len(raw)!=64):
+                return record('invalid-approval')
+            if op=='restore' and epoch and not pub:
+                return record('custody-suspended','HOLD',name='-')
+            if raw and op!='complete':
                 return record('unexpected-input')
-            grant = sql('select boot,issued,package from window').fetchone()
-            if op=='rescue' and (state!='HOLD' or not grant):
+            grant = sql('select boot,issued,package,challenge from window').fetchone()
+            if op!='restore' and (state!='HOLD' or not grant):
                 return record('no-window')
             error, fields = recovery.package(root)
             if error:
@@ -162,19 +198,27 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                 try:
                     verdict = channel.repair(fields)
                 except (OSError, ValueError, subprocess.SubprocessError):
-                    if not (root/'custodian.hash').exists():
+                    if not epoch and not (root/'custodian.hash').exists():
                         return record('appraiser-offline','HOLD')
                     sql('delete from window')
-                    sql('insert into window values(1,?,?,?)',(BOOT,tick(),pin))
+                    grant = BOOT,tick(),pin,secrets.token_hex(32)
+                    sql('insert into window values(1,?,?,?,?)',grant)
                     sql("update state set mode='HOLD'")
                     sql('update tickets set used=1 where used=0')
-                    return record('appraiser-offline')
+                    result = record('appraiser-offline')
+                    return custody.request(epoch,pub,grant) if pub else result
                 if verdict != b'approved':
                     return record('appraiser-disagrees','HOLD')
             elif grant[0]!=BOOT or not grant[1] <= tick() < grant[1] + TTL:
                 return record('window-expired','HOLD')
             elif grant[2]!=pin:
                 return record('package-changed','HOLD')
+            if op=='complete':
+                try:
+                    if not custody.approved(pub,custody.request(epoch,pub,grant),raw):
+                        return record('wrong-approval')
+                except (OSError, subprocess.SubprocessError):
+                    return record('approval-unavailable','HOLD')
             if state=='RECHECK' and not sql('select 1 from tickets where used=0').fetchone() and (root/'profile').is_file() and not (root/'profile').is_symlink():
                 try:
                     if read(root/'profile') == image:
@@ -183,6 +227,8 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                     pass
             record(op+'-intent','RESTORING')
             hook('intent')
+            if op!='restore' and not grant[1] <= tick() < grant[1] + TTL:
+                return record('window-expired','HOLD')
             try:
                 install(root/'profile',image)
                 hook('replaced')
@@ -231,7 +277,7 @@ if __name__=='__main__':
     else:
         token = sys.stdin.buffer.readline(66).rstrip(b'\n')
         args = sys.argv[3:]
-        if len(args)!={'issue':1,'audit':0,'restore':0,'rescue':0,'run':2}[op]:
+        if len(args)!={'issue':1,'audit':0,'restore':0,'rescue':0,'run':2,'enroll':1,'revoke':1,'complete':0}[op]:
             sys.exit('invalid arguments')
         value = execute(root,token,op,*args,raw=sys.stdin.buffer.read(4097))
         print(json.dumps(value))

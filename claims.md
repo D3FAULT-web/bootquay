@@ -38,3 +38,16 @@ The preceding observations belong to 0.1.0. Its five external links were reopene
 | Observed | The two-credential route restored six profiles during six worker outages. No rescue proceeded with a damaged signature or absent second operator. | [Incident rows](evidence/v3/raw.jsonl), [derived results](evidence/v3/summary.txt), [fresh replay](evidence/v3/check.txt) |
 | Inference | Removing the shared worker dependency can help stage repairs during downtime. The measurements do not establish shorter service downtime. | [Protocol and comparison](RESCUE.md) |
 | Untested | Independent human identity, hardware identity, corrupted controller, loss of both crypto paths and physical recovery. | Software fixture only. |
+
+## 0.4 · sources opened 2027-01-01 WIB
+
+| Class | Bounded claim | Evidence |
+|---|---|---|
+| Source | A nonce can bind evidence to a recent request. The measurement itself can predate the signature. | [RFC 9334, January 2023, sections 10.2 and 10.4, Appendix A.2](https://www.rfc-editor.org/rfc/rfc9334.html) |
+| Source | Resilience includes protection, detection and recovery. | [NIST SP 800-193, May 2018 final, abstract](https://csrc.nist.gov/pubs/sp/800/193/final) |
+| Source | The command line supports Ed25519 one-shot signing and verification. | [OpenSSL 3.5 pkeyutl, ED25519 AND ED448 ALGORITHMS](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/) |
+| Source | SQLite explains how one rollback-journal transaction presents a single atomic result subject to storage assumptions. | [SQLite, Atomic Commit in SQLite, live unnumbered edition, sections 1–3](https://www.sqlite.org/atomiccommit.html) |
+| Observation | The CI expiry assertion failed. Two synthetic equalities also failed locally on the earlier code. | [Job](https://github.com/D3FAULT-web/bootquay/actions/runs/52799683965/job/163433675165), [regressions](test_boundary.py), [notes](DEADLINES.md) |
+| Observation | Replacing a credential file permitted six previously opened approvals. Revocation with cancellation prevented all six. | [Rows](evidence/v4/raw.jsonl), [statistics](evidence/v4/summary.txt), [second pass](evidence/v4/repeat.jsonl) |
+| Inference | An officer should require confirmed cancellation of outstanding work before transferring authority. Atomic bearer rotation with cancellation might give similar results for this particular property. | [Conditions and controls](HANDOFF.md) |
+| Untested | Independent OS identities, trusted external custody, whole-machine crash, firmware, physical or virtual TPM and rollback resistance of restored databases. | No production claim. |

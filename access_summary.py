@@ -8,6 +8,8 @@ files = 'db lock node.key node.pub reference profile image image.sig release.pub
 files.extend(role+'.'+ext for role in ('repair','dispatch','observer') for ext in ('hash','token'))
 if 'read custodian.token' in rows[0]['results']:
     files.extend(['custodian.token','custodian.hash'])
+if 'read officer.token' in rows[0]['results']:
+    files.extend(['officer.token','officer.hash'])
 for mode in ('ambient','filtered'):
     group = [r for r in rows if r['mode']==mode]
     assert sorted(r['role'] for r in group)==['collect','repair','verify']

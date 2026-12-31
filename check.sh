@@ -33,3 +33,14 @@ cmp "$tmp/a.zip" "$tmp/b.zip"
 sha256sum "$tmp/a.zip" | cut -d' ' -f1
 python3 -m zipfile -e "$tmp/a.zip" "$tmp/clean"
 (cd "$tmp/clean" && python3 demo.py)
+python3 rotation_summary.py evidence/v4/raw.jsonl > "$tmp/rotation"
+diff -u evidence/v4/summary.txt "$tmp/rotation"
+python3 rotate.py > "$tmp/new"
+python3 rotation_summary.py "$tmp/new"
+(cd "$tmp/clean" && python3 handoff.py)
+if [[ "${RECORD_V4:-}" == "1" ]]; then
+    cp "$tmp/new" evidence/v4/repeat.jsonl
+    cp "$tmp/data" evidence/v4/admission.jsonl
+    cp "$tmp/live" evidence/v4/access.jsonl
+    cp "$tmp/outages" evidence/v4/outages.jsonl
+fi
