@@ -1,6 +1,43 @@
 # BootQuay
 
-**0.3.0 · LAB-VALIDATED for a local software fixture · 2026-12-31-B**
+**0.4.0 · LAB-VALIDATED for synthetic Linux workloads · 2027-01-01-B**
+
+How do you replace a lost recovery credential without transferring its unfinished approvals? BootQuay can now stop dispatch, retire the credential, cancel active grants and enroll a new emergency signer. The new custodian signs a specific repair request. Only fresh evidence can reopen work after the file has been restored.
+
+![Emergency recovery and re-entry](handoff.svg)
+
+## Run the new workflow
+
+From an extracted source tree on disposable Debian x86-64 Linux with the [recorded runtimes](runtime.lock), run the following commands. No network or root privileges required after provisioning.
+
+```bash
+python3 -B handoff.py
+python3 -B rotation_summary.py evidence/v4/raw.jsonl
+python3 -B rotation_summary.py evidence/v4/repeat.jsonl
+bash check.sh
+```
+
+The demo creates temporary keys, deliberately omits the worker in a second program directory, replaces an emergency signer, submits an obsolete signature, restores the pinned profile and dispatches a line count. It checks the files and ledger through an independent reader. The signer and controller share an OS user in this lab.
+
+**Opt in deliberately.** Fresh installations initially preserve bearer compatibility. The first officer revocation permanently disables bearer rescue for that ledger. Existing labs migrate without receiving an officer credential. [Read the operating procedure](OPERATIONS.md) and [comparison design](HANDOFF.md) before testing migration. Normal worker-assisted repair is still available with the repair role after enrollment. Detached approval covers the emergency path.
+
+## Handoff results
+
+Six trials per cell on damaged profiles. Unauthorized writes include lost credentials, inherited approvals and late completion. Times are clean-case medians in milliseconds.
+
+| Method | Unauthorized replacements | Authorized repairs | Transition through repair | Worker return to output |
+|---|---:|---:|---:|---:|
+| Static token | 12/18 | 6/6 | 58.017 | 346.830 |
+| Replace token verifier | 6/18 | 6/6 | 41.027 | 277.450 |
+| Revoke and enroll detached key | 0/18 | 6/6 | 83.173 | 294.121 |
+
+The new path cost 42.146 ms more than file replacement between these sample medians. All three rejected delayed completion. Replacing a verifier blocked all six lost-token attempts yet accepted all six inherited grants. No method held a valid handoff in these trials. This is a change-control result on one shared host. Human coordination, key generation and reboot time are excluded. A failure before the revocation commit can leave the old grant effective. Confirm the new generation before handing over control.
+
+All 54 local tests passed. The second pass reproduced the replacement counts with 74.139 ms median detached handoff. In the separate 196-row admission comparison the BootQuay arm published all 14 eligible jobs and held all 35 negative cases, including 28 with clean profile bytes but missing or invalid evidence, unavailable verification or an active quarantine. The three filtered workers were denied 114 file opens, compared with 114 successful opens in the ambient control. The controller remains trusted.
+
+[Raw cases](evidence/v4/raw.jsonl) · [Repeat](evidence/v4/repeat.jsonl) · [Recalculation](rotation_summary.py) · [Local transcript](evidence/v4/check.txt) · [Deadline correction](DEADLINES.md)
+
+## Historical 0.3 outage study
 
 A failed verifier can strand an operator when the same runtime also checks the recovery image. BootQuay lets a second credential authorize one pinned repair during that outage. It still requires fresh evidence before publishing a local batch.
 

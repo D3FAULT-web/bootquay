@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as t:
     import shutil
     offline = Path(t)/'offline'
     offline.mkdir()
-    for name in ('gate.py','recovery.py','channel.py','primitives.py'):
+    for name in ('gate.py','custody.py','recovery.py','channel.py','primitives.py'):
         shutil.copyfile(name,offline/name)
     for role,op,rc in [('repair','restore',2),('custodian','rescue',0)]:
         token = (root/(role+'.token')).read_bytes()+b'\n'

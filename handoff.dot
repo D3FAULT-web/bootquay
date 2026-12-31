@@ -1,0 +1,22 @@
+digraph recovery {
+ graph [bgcolor="#f6f8fc" pad=0.34 nodesep=.35 ranksep=.4 fontname="DejaVu Sans Bold" fontsize=18 fontcolor="#153257" label="BootQuay   /   Emergency custody transfer\n " labelloc=t]
+ node [shape=box style="rounded,filled" fontname="DejaVu Sans" fontsize=11 margin=".19,.13" color="#a1b7cb" fillcolor=white fontcolor="#183758"]
+ edge [color="#476683" arrowsize=.68 fontname="DejaVu Sans" fontsize=10 fontcolor="#183758"]
+ officer [label="Enrollment officer\nRevoke → enroll new public key"]
+ db [label="SQLite transaction\nAdvance epoch • cancel grants • audit" fillcolor="#193755" fontcolor=white]
+ hold [label="HOLD\nNo dispatch" fillcolor="#ffdfbe" color="#e58a46"]
+ repair [label="Repair operator\nCheck pin and release signature"]
+ signer [label="Detached custodian\nSign one request with Ed25519"]
+ verify [label="Controller under lock\nVerify package, epoch, boot and signature\nCommit intent • recheck time"]
+ file [label="Replace profile • read back\nRECHECK" fillcolor="#def4ee"]
+ evidence [label="Fresh report\nFiltered verifier + local corroboration"]
+ job [label="Run fixed job\nCheck output and journal" fillcolor="#146b61" fontcolor=white]
+ officer -> db -> hold
+ hold -> repair [label="  new enrollment"]
+ repair -> signer [label="  worker offline"]
+ signer -> verify
+ verify -> hold [label="  expired" color="#be5923"]
+ verify -> file [label="  approved"]
+ file -> evidence -> job
+ evidence -> hold [label="  rejected" color="#be5923"]
+}
