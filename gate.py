@@ -74,7 +74,7 @@ def policy(root, db, nonce, job, raw):
     db.execute('update tickets set used=1 where nonce=?',(nonce,))
     if row[1] != job or row[2] != BOOT:
         return 'binding'
-    if not 0 <= tick()-row[3] < TTL:
+    if not row[3] <= tick() < row[3] + TTL:
         return 'expired'
     if len(raw)>4096:
         return 'oversize'
@@ -86,7 +86,7 @@ def policy(root, db, nonce, job, raw):
                                           'malformed','missing','incomplete') else 'offline'
         if not recovery.corroborate(root, challenge, raw):
             return 'uncorroborated'
-        if not 0 <= tick()-row[3] < TTL:
+        if not row[3] <= tick() < row[3] + TTL:
             return 'expired'
     except (OSError, subprocess.SubprocessError, ValueError):
         return 'offline'
@@ -171,7 +171,7 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                     return record('appraiser-offline')
                 if verdict != b'approved':
                     return record('appraiser-disagrees','HOLD')
-            elif grant[0]!=BOOT or not 0 <= tick()-grant[1] < TTL:
+            elif grant[0]!=BOOT or not grant[1] <= tick() < grant[1] + TTL:
                 return record('window-expired','HOLD')
             elif grant[2]!=pin:
                 return record('package-changed','HOLD')

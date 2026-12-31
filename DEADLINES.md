@@ -1,0 +1,5 @@
+# Boundary repair · 2027-01-01-B
+
+Pre-implementation decision. The rack operator needs a predictable cutoff for dispatch and emergency recovery. The PR 2 CI run 52799683965 returned restored at the test's intended expiry. Its original timestamp is unknown. Reproduce with a known floating point example. Trust the clock, supervisor, pins and journal. Late acceptance can change the profile or publish a result. Early rejection costs a fresh request. Reject at equality on both paths, with unchanged files. Compare elapsed subtraction with absolute deadline comparison. Preserve schema 3 for the corrective change. A following transaction design must cover delays after approval as well.
+
+The previous head 6c85da0 returned done and restored in both new regression tests before this change. 270.000000002 minus 240.000000002 evaluates to 29.99999999999997 on the tested Python runtime. Compare the sampled clock against the stored start and its absolute deadline instead. This corrects that specific equality case. Floating point representation still limits precision. No proof of actual late actions on a real server. Run python3 -B -m unittest test_boundary.
