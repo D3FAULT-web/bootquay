@@ -1,48 +1,49 @@
 # BootQuay
 
-**0.2.0 · LAB-VALIDATED for a local software fixture · 2026-12-30-B**
+**0.3.0 · LAB-VALIDATED for a local software fixture · 2026-12-31-B**
 
-A failed check leaves a question behind. Who authorized this node to return? BootQuay keeps that question in SQLite until a recovery operator reinstalls a pinned image. A second, independent check still has to succeed before the next batch can publish.
+A failed verifier can strand an operator when the same runtime also checks the recovery image. BootQuay lets a second credential authorize one pinned repair during that outage. It still requires fresh evidence before publishing a local batch.
 
-![Local recovery and admission](architecture.svg)
+![Recovery and dispatch](rescue.svg)
 
 ## Run offline
 
-From the project root on Debian x86-64 with Python 3.12+, venv, SQLite, OpenSSL 3, GNU wc, procfs, system python3-cryptography and libseccomp2, run `python3 -B demo.py`. The demo creates a temporary lab, finishes one job, changes a synthetic boot profile, observes denial, restores the signed image, verifies state and completes a second job. Nothing is installed on a host. No network or root privileges required.
+On a disposable Debian x86-64 lab with Python 3.12+, venv, SQLite, OpenSSL 3, GNU wc, procfs, system python3-cryptography and libseccomp2, run from the source root.
 
-Use `bash check.sh` for a clean no-pip environment, tests, stored-data verification, fresh benchmark, two byte-identical builds and a clean extracted CLI smoke test. Run `python3 -B summarize.py evidence/v2/raw.jsonl` to recompute the table. See [runtime lock](runtime.lock), [isolation decision](ISOLATION.md), [original design](DESIGN.md), [operations](OPERATIONS.md) and [claims](claims.md). Runtime ZIP build command is `python3 build.py /tmp/bootquay-cli.zip`.
+```bash
+python3 -B demo.py
+bash check.sh
+python3 -B outage_summary.py evidence/v3/raw.jsonl
+python3 -B summarize.py evidence/v3/admission.jsonl
+python3 -B build.py /tmp/bootquay-cli.zip
+```
 
-## A deliberately small control boundary
+The demo counts lines, changes the synthetic boot profile, confirms quarantine and deliberately omits the worker from a separate runtime copy. Two CLI processes authorize repair. An independent reader checks bytes and journal before the original runtime submits the second batch. The full suite uses a clean no-pip venv, fresh experiments, duplicate builds and a clean extracted demo. The [version inventory](runtime.lock) describes local replay. Hosted Ubuntu packages can vary. No Docker daemon or host changes required.
 
-The collector signs a synthetic profile digest, job, challenge, node, schema and Linux boot ID. The verifier subprocess checks the enrolled public key and separate reference. The gate owns single-use tickets and refuses age outside [0,30) seconds on CLOCK_BOOTTIME at entry and after appraisal. A valid signature establishes software key possession. A boot ID only scopes a request to an OS session. The fixture's secure_boot_requested field proves nothing about firmware. No event log, PCR, Secure Boot state or TPM quote is collected.
+## What changed
 
-The fixed worker counts lines in precisely the bytes just checked. A successful decision produces a real fsynced output. This controls only jobs submitted through this gate. For duplicate completed IDs the response is an acknowledgement of prior completion, never permission for a new effect. A new job requires a fresh ticket. A repair cannot run a job. Audit and worker effects are checked independently by inspect_lab.py.
+An ordinary repair operator must present an enrolled package. If the worker cannot respond, the controller commits HOLD, invalidates tickets and opens a single same-boot grant for under 30 seconds. A separate custodian credential repeats OpenSSL signature and digest checks against the exact package. A rejection closes the route. Intent consumes the grant before replacement. After a crash, repeat authorization. An independent controller check also prevents a verifier returning a bare pass from admitting an unsigned report.
 
-## What the controller can see
+[Decision and test design](RESCUE.md) · [Integration and rollback](OPERATIONS.md) · [Threats](DESIGN.md) · [Worker isolation](ISOLATION.md) · [Claim register](claims.md)
 
-Three short-lived processes receive different byte snapshots. After trusted startup they cannot open paths. The controller checks the verifier's exit status as well as its answer and repeats the package signature check itself. Only the controller can authorize the fixed worker or install the recovered file through this protocol. All roles still run under one Unix UID.
+## Results
 
-A matched test opened each of 15 lab files for reading and writing from each role. The unfiltered control succeeded 90 times. The filtered processes received EPERM on all 90 attempts. Fork succeeded three times in the control and failed three times with the filter. Both groups failed to create local sockets, so that comparison is inconclusive. [Access records](evidence/v2/access.jsonl) · [Recompute](access_summary.py)
+Six trials per condition and method. Time in milliseconds is the median for successful outage repair and for a subsequent service return drill. The latter starts when workers return after an offline probe. It includes fresh ordinary repair, collection and durable job output.
 
-## What the experiments show
+| Method | Restored during outage | With damaged signature | Without custodian during outage | Outage repair ms | Service return ms |
+|---|---:|---:|---:|---:|---:|
+| Filtered only | 0/6 | 0/6 | 0/6 | Unavailable | 466.090 |
+| Direct signed, one credential | 6/6 | 0/6 | 6/6 | 16.193 | 408.133 |
+| BootQuay dual | 6/6 | 0/6 | 0/6 | 50.031 | 465.868 |
 
-Seven repeats per synthetic case and method produced 196 rows. The table gives medians in ms. [Ranges](evidence/v2/summary.txt) · [Raw rows](evidence/v2/raw.jsonl) · [Independent replay](evidence/v2/check.txt)
+The direct comparator checks the release signature and pin and retains the journal. Its policy allows a lone operator. The second credential costs 33.838 ms between these sample medians plus unmeasured coordination time. All 18 normal repairs succeeded. The six absent-custodian cases intentionally held valid repairs under the dual policy. There is no demonstrated service return speedup. [Raw](evidence/v3/raw.jsonl) · [Ranges](evidence/v3/summary.txt) · [Repeat](evidence/v3/repeat.jsonl) · [Checks](evidence/v3/check.txt)
 
-| Method | Unauthorized outputs / 35 | Healthy or recovery held / 14 | Decision to output | Restore to new output |
-|---|---:|---:|---:|---:|
-| Pinned digest | 28 | 0 | 4.6044 | 3.8911 |
-| Signed, no persistent hold | 7 | 0 | 115.4022 | 367.1833 |
-| Signed, persistent hold, no filter | 0 | 0 | 121.5079 | 498.8538 |
-| BootQuay 0.2 | 0 | 0 | 109.4459 | 419.5143 |
+All 43 tests passed locally. In the [196-row admission trial](evidence/v3/admission.jsonl), BootQuay produced zero unauthorized outputs in 35 negative cases and held zero of 14 qualified batches. Seven healthy-profile outages still held work as required. Median admission was 123.279 ms after collection. Median ordinary recovery from drift through fresh output was 424.720 ms. The digest and signed-without-latch controls violated policy 28 and seven times respectively. The matched unfiltered control also recorded zero violations. The [access probe](evidence/v3/access.jsonl) recorded 102 denied file opens under confinement versus 102 successful opens without it. Neither arm could open sockets locally.
 
-Policy requires denial on missing evidence, invalid signature, verifier outage, changed bytes and manual return after drift. The signed comparator clears only the hold before requesting another ticket. It allowed seven manual returns. The matched unfiltered comparator retains the hold. It made the same decisions as BootQuay while retaining far more file access. Of 42 clean-profile attempts, BootQuay held 28 due to missing or invalid evidence, outage or manual return. These include seven outage holds. All seven ordinary and seven authorized recovery jobs completed.
+## Trust boundary
 
-The decision clock starts after evidence preparation and includes durable output. Recovery starts after drift denial and includes repair, new evidence where required and output. No operator delay, host reboot, key provisioning or independent inspection enters either timer. Methods rotate deterministically. Keys and challenges use OS randomness. The local median differences against the matched control were −12.0620 and −79.3395 ms. Ranges overlap, the test control runs from a temporary source copy and seven samples cannot establish a speedup. The digest control checks a local pin and restores a pinned copy.
+The read-only collector signs a digest, challenge, job, boot ID, node and version. The filtered verifier checks an enrolled public key and separate reference. The controller checks canonical signed bytes, ticket age and live data. It feeds only those bytes to a fixed line counter. Linux boot ID scopes freshness. Secure Boot enforces startup policy and measured boot records events. Neither is demonstrated by a signed fixture. Only jobs entering through this controller are governed.
 
-## Release boundary
-
-33 tests passed locally, covering migration, wrong enrollment, duplicate fields, absent filter library, partial verdict followed by process death, four controller exit points, twelve competing submissions and image rollback. The CLI distribution contains no benchmark bypass. An interrupted computation may repeat before publication. Exactly-once external execution is outside scope.
-
-**PROTOTYPE** describes the physical integration design. **LAB-VALIDATED** covers synthetic evidence, software confinement and local effects. **PILOT CANDIDATE** requires independent identities and key custody, hardware provenance, event-log replay, power-cycle testing, protected remote audit and independent review. No certification or production use.
+**PROTOTYPE** for physical integration. **LAB-VALIDATED** for local software effects. **PILOT CANDIDATE** requires independently protected credentials and journal, enrolled hardware quotes, event-log replay, power-cycle tests and external review. All lab credentials are under one service UID. No certification or guarantee of external exactly-once delivery.
 
 Original lab work for Oky Prasetyo with AI assistance. No third-party source bundled. No additional license grant is made.

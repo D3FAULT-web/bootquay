@@ -46,7 +46,7 @@ class Isolation(unittest.TestCase):
             with self.assertRaises(OSError):
                 collect.report(self.root,{})
             (self.root/'profile').write_bytes(b'bad')
-            self.assertEqual(gate.execute(self.root,self.repair,'restore'),'bad-package')
+            self.assertEqual(gate.execute(self.root,self.repair,'restore'),'appraiser-offline')
             self.assertEqual(read(self.root/'profile'),b'bad')
             inspect(self.root,[],'HOLD',False)
         self.assertEqual(gate.execute(self.root,self.repair,'restore'),'restored')

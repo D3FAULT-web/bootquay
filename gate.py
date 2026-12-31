@@ -14,9 +14,10 @@ import time
 from primitives import digest, encode, install, read, ssl, sign, verify
 
 import channel
+import recovery
 
 VERIFIER = channel.WORKER
-ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer'}
+ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer', 'rescue':'custodian'}
 BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 TTL = 30
 MIGRATIONS = [
@@ -25,7 +26,8 @@ MIGRATIONS = [
     create table tickets(nonce text primary key,job text,boot text,issued real,used int);
     create table log(seq integer primary key,ts integer,actor text,job text,result text);
     create table jobs(job text primary key,status text,expected text);""",
-    "alter table log add column evidence text default '';"
+    "alter table log add column evidence text default '';",
+    'create table window(slot integer primary key check(slot=1), boot text, issued real, package text);'
 ]
 
 
@@ -72,7 +74,7 @@ def policy(root, db, nonce, job, raw):
     db.execute('update tickets set used=1 where nonce=?',(nonce,))
     if row[1] != job or row[2] != BOOT:
         return 'binding'
-    if not 0 <= tick()-row[3] < TTL:
+    if not row[3] <= tick() < row[3] + TTL:
         return 'expired'
     if len(raw)>4096:
         return 'oversize'
@@ -82,7 +84,9 @@ def policy(root, db, nonce, job, raw):
         if verdict != 'pass':
             return verdict if verdict in ('ambiguous','signature','binding','drift','version',
                                           'malformed','missing','incomplete') else 'offline'
-        if not 0 <= tick()-row[3] < TTL:
+        if not recovery.corroborate(root, challenge, raw):
+            return 'uncorroborated'
+        if not row[3] <= tick() < row[3] + TTL:
             return 'expired'
     except (OSError, subprocess.SubprocessError, ValueError):
         return 'offline'
@@ -115,6 +119,7 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
 
         def record(reason, mode=None, actor=role, name=job):
             if mode:
+                sql('delete from window')
                 sql('update state set mode=?',(mode,))
                 if mode in ('HOLD','RESTORING'):
                     sql('update tickets set used=1 where used=0')
@@ -123,6 +128,8 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             db.commit()
             return reason
 
+        if op=='rescue' and not (root/'custodian.hash').exists():
+            return record('not-enrolled',actor='unknown',name='-')
         if not hmac.compare_digest(digest(token).encode(),read(root/(role+'.hash'))):
             return record('forbidden',actor='unknown',name='-')
         if op in ('issue','run') and not re.fullmatch('[a-z0-9]{1,32}',job):
@@ -140,28 +147,48 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
         state = sql('select mode from state').fetchone()[0]
         if op=='audit':
             return dict(mode=state,events=sql('select * from log order by seq desc limit 100').fetchall())
-        if op=='restore':
-            try:
-                fields = {k:read(root/k) for k in channel.FIELDS['repair']}
-                if channel.repair(fields) != b'approved':
-                    return record('bad-package','HOLD')
-                image = fields['image']
-                if digest(image).encode()!=read(root/'reference') or not verify(
-                        root/'release.pub',image,fields['image.sig']):
-                    return record('bad-package','HOLD')
-            except (OSError,ValueError,subprocess.SubprocessError):
-                return record('bad-package','HOLD')
+        if op in ('restore','rescue'):
+            if raw:
+                return record('unexpected-input')
+            grant = sql('select boot,issued,package from window').fetchone()
+            if op=='rescue' and (state!='HOLD' or not grant):
+                return record('no-window')
+            error, fields = recovery.package(root)
+            if error:
+                return record(error,'HOLD')
+            image = fields['image']
+            pin = recovery.fingerprint(fields)
+            if op=='restore':
+                try:
+                    verdict = channel.repair(fields)
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    if not (root/'custodian.hash').exists():
+                        return record('appraiser-offline','HOLD')
+                    sql('delete from window')
+                    sql('insert into window values(1,?,?,?)',(BOOT,tick(),pin))
+                    sql("update state set mode='HOLD'")
+                    sql('update tickets set used=1 where used=0')
+                    return record('appraiser-offline')
+                if verdict != b'approved':
+                    return record('appraiser-disagrees','HOLD')
+            elif grant[0]!=BOOT or not grant[1] <= tick() < grant[1] + TTL:
+                return record('window-expired','HOLD')
+            elif grant[2]!=pin:
+                return record('package-changed','HOLD')
             if state=='RECHECK' and not sql('select 1 from tickets where used=0').fetchone() and (root/'profile').is_file() and not (root/'profile').is_symlink():
                 try:
                     if read(root/'profile') == image:
                         return record('already-restored')
                 except (OSError,ValueError):
                     pass
-            record('restore-intent','RESTORING')
+            record(op+'-intent','RESTORING')
             hook('intent')
-            install(root/'profile',image)
-            hook('replaced')
-            if read(root/'profile')!=image:
+            try:
+                install(root/'profile',image)
+                hook('replaced')
+                if read(root/'profile')!=image:
+                    raise ValueError('readback')
+            except (OSError,ValueError):
                 return record('restore-failed','HOLD')
             return record('restored','RECHECK')
         if sql('select 1 from jobs where job=?',(job,)).fetchone():
@@ -204,7 +231,7 @@ if __name__=='__main__':
     else:
         token = sys.stdin.buffer.readline(66).rstrip(b'\n')
         args = sys.argv[3:]
-        if len(args)!={'issue':1,'audit':0,'restore':0,'run':2}[op]:
+        if len(args)!={'issue':1,'audit':0,'restore':0,'rescue':0,'run':2}[op]:
             sys.exit('invalid arguments')
         value = execute(root,token,op,*args,raw=sys.stdin.buffer.read(4097))
         print(json.dumps(value))
