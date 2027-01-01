@@ -17,3 +17,5 @@ libseccomp.so.2=2.6.0
 linux_x86_64=6.18.64
 # 0.4 uses the same exact lab versions. No pip packages added.
 # SQL migration uses SQLite >=3.38. No network install in check.sh.
+# 0.5 signer uses the above isolated system Python + cryptography.
+# CI-only cross-account lab uses hosted Ubuntu sudo and UID 65534.

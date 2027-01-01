@@ -51,3 +51,14 @@ The preceding observations belong to 0.1.0. Its five external links were reopene
 | Observation | Replacing a credential file permitted six previously opened approvals. Revocation with cancellation prevented all six. | [Rows](evidence/v4/raw.jsonl), [statistics](evidence/v4/summary.txt), [second pass](evidence/v4/repeat.jsonl) |
 | Inference | An officer should require confirmed cancellation of outstanding work before transferring authority. Atomic bearer rotation with cancellation might give similar results for this particular property. | [Conditions and controls](HANDOFF.md) |
 | Untested | Independent OS identities, trusted external custody, whole-machine crash, firmware, physical or virtual TPM and rollback resistance of restored databases. | No production claim. |
+
+## 0.5 • sources opened 2027-01-02 WIB
+
+| Class | Claim and scope | Support |
+|---|---|---|
+| Source | An unpredictable challenge can date a signature relative to challenge generation. It does not date the underlying measurement. | [RFC 9334, January 2023, §§10.2 and 10.4](https://www.rfc-editor.org/rfc/rfc9334.html) |
+| Source | Platform resilience includes protection, detection and secure recovery. This lab exercises a software analogy only. | [NIST SP 800-193, final May 2018, abstract](https://csrc.nist.gov/pubs/sp/800/193/final) |
+| Source | Dereferencing a procfs descriptor link is subject to a ptrace access check. Dumpability affects tracing permissions. | [Linux man-pages 6.20, proc_pid_fd(5), Description](https://man7.org/linux/man-pages/man5/proc_pid_fd.5.html) and [PR_SET_DUMPABLE(2const), Description, Linux interface since 2.3.20](https://man7.org/linux/man-pages/man2/PR_SET_DUMPABLE.2const.html) |
+| Observation | A protected detached signer denied key opens while previously captured approvals still restored the file after a ledger rewind. Live challenges rejected the copies in both passes. | [First pass](evidence/v5/raw.jsonl), [second pass](evidence/v5/repeat.jsonl), [calculation](replay_summary.py), [full local check](evidence/v5/check.txt) |
+| Inference | Separating the secret and requiring fresh authority at the instant of use address distinct failures. | [Scope and controls](LIVE.md) |
+| Untested | Whole-host rollback, long-lived independent custody, hardware evidence, external audit completeness and officer loss recovery. | No pilot claim. |

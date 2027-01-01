@@ -44,3 +44,14 @@ if [[ "${RECORD_V4:-}" == "1" ]]; then
     cp "$tmp/live" evidence/v4/access.jsonl
     cp "$tmp/outages" evidence/v4/outages.jsonl
 fi
+for series in raw repeat; do
+    python3 replay_summary.py "evidence/v5/$series.jsonl" > "$tmp/result"
+    diff -u "evidence/v5/$series.txt" "$tmp/result"
+done
+python3 replay.py > "$tmp/effects"
+python3 replay_summary.py "$tmp/effects"
+(cd "$tmp/clean" && python3 ceremony.py)
+# Only a disposable GitHub-hosted VM should run this additional UID check.
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    (cd "$tmp/clean" && python3 ceremony.py --split-uid)
+fi

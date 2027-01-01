@@ -44,3 +44,15 @@ def approved(pub, body, signature):
         p = Path(tmp)/'key'
         p.write_bytes(pub)
         return verify(p, encode(body), signature)
+
+LIVE_SCHEMA = """
+alter table custody add column live integer not null default 0 check(live in (0,1));
+delete from window;
+update tickets set used=1 where used=0;
+insert into log(ts,actor,job,result)
+values(unixepoch()*1000000000,'system','-','schema5-invalidated-grants');
+"""
+
+
+def envelope(body, nonce):
+    return dict(action='bootquay-live-v1', request=body, nonce=nonce)

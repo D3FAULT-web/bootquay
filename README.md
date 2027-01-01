@@ -1,5 +1,42 @@
 # BootQuay
 
+**0.5.0 · LAB-VALIDATED for local software · 2027-01-02-B**
+
+An offline recovery approval worked twice when a backup restored its unused grant. Even a one-use signer that refused direct key access could leave a reusable signature behind. Live emergency completion now asks the signer a fresh question inside the controller lock. The answer expires with that attempt.
+
+![Live recovery protocol](live.svg)
+
+## Reproduce
+
+On a disposable non-root Linux x86-64 account with [these runtimes](runtime.lock), run from the extracted repository.
+
+```bash
+python3 -B ceremony.py
+python3 -B replay_summary.py evidence/v5/raw.jsonl
+python3 -B replay_summary.py evidence/v5/repeat.jsonl
+bash check.sh
+```
+
+The demo changes only temporary fixtures. It brings the worker back for re-entry, verifies a real line count, restores a stale database in a disposable copy and tries the captured approval again. The complete check creates a clean environment, runs the tests and comparisons, rebuilds a byte-identical CLI ZIP twice and exercises extracted programs. The hosted workflow also requests a distinct signer UID. No Docker daemon, network service or hardware is needed for the local experiment.
+
+## What changed after restoring the journal?
+
+Each pass pairs six clean repairs per method with six attempts to reuse the signature inside the original time window. Counts below combine both passes. Timings show the two sample medians separately in milliseconds.
+
+| Emergency method | Key opens | Replay replacements | Clean jobs held | Repair incl. setup | Return to checked output |
+|---|---:|---:|---:|---:|---:|
+| File key, detached approval | 12/12 | 12/12 | 0/12 | 70.428 / 68.819 | 168.125 / 178.444 |
+| Protected signer, detached approval | 0/12 | 12/12 | 0/12 | 129.604 / 137.172 | 175.525 / 180.393 |
+| Protected signer, live approval | 0/12 | 0/12 | 0/12 | 137.258 / 129.048 | 175.799 / 171.552 |
+
+Live repair cost about 67 and 60 ms over file signing in these samples. Its order relative to protected detached signing reversed between runs. The data support a difference in replay behavior. They do not establish a speed advantage. Times exclude human coordination. Each authorized arm produced the expected three-line count. Refusing copied authority during an outage can delay work until another signer is enrolled.
+
+**Opt in with enroll-live.** Migration cancels pending tickets and grants. It preserves detached mode for existing signers. A trusted supervisor automates all roles in the fixture. No independent human approval was measured. An earlier ledger can still restore earlier policy. Keep dispatch frozen after loss of ledger continuity. Physical deployment remains a prototype.
+
+[Acceptance and threat model](LIVE.md) · [Runbook](OPERATIONS.md) · [First pass](evidence/v5/raw.jsonl) · [Repeat](evidence/v5/repeat.jsonl) · [Local transcript](evidence/v5/check.txt) · [Claims](claims.md)
+
+## Historical 0.4 handoff
+
 **0.4.0 · LAB-VALIDATED for synthetic Linux workloads · 2027-01-01-B**
 
 How do you replace a lost recovery credential without transferring its unfinished approvals? BootQuay can now stop dispatch, retire the credential, cancel active grants and enroll a new emergency signer. The new custodian signs a specific repair request. Only fresh evidence can reopen work after the file has been restored.
@@ -81,6 +118,6 @@ All 43 tests passed locally. In the [196-row admission trial](evidence/v3/admiss
 
 The read-only collector signs a digest, challenge, job, boot ID, node and version. The filtered verifier checks an enrolled public key and separate reference. The controller checks canonical signed bytes, ticket age and live data. It feeds only those bytes to a fixed line counter. Linux boot ID scopes freshness. Secure Boot enforces startup policy and measured boot records events. Neither is demonstrated by a signed fixture. Only jobs entering through this controller are governed.
 
-**PROTOTYPE** for physical integration. **LAB-VALIDATED** for local software effects. **PILOT CANDIDATE** requires independently protected credentials and journal, enrolled hardware quotes, event-log replay, power-cycle tests and external review. All lab credentials are under one service UID. No certification or guarantee of external exactly-once delivery.
+**PROTOTYPE** for physical integration. **LAB-VALIDATED** for local software effects. **PILOT CANDIDATE** requires independently protected credentials and journal, enrolled hardware quotes, event-log replay, power-cycle tests and external review. The default local demo uses one service UID. No certification or guarantee of external exactly-once delivery.
 
 Original lab work for Oky Prasetyo with AI assistance. No third-party source bundled. No additional license grant is made.
