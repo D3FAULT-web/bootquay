@@ -19,7 +19,7 @@ import custody
 
 VERIFIER = channel.WORKER
 ROLES = {'issue':'dispatch', 'run':'dispatch', 'restore':'repair', 'audit':'observer', 'rescue':'custodian',
-         'revoke':'officer', 'enroll':'officer', 'complete':'repair'}
+         'revoke':'officer', 'enroll':'officer', 'complete':'repair', 'enroll-live':'officer', 'finish':'repair'}
 BOOT = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 TTL = 30
 MIGRATIONS = [
@@ -30,7 +30,7 @@ MIGRATIONS = [
     create table jobs(job text primary key,status text,expected text);""",
     "alter table log add column evidence text default '';",
     'create table window(slot integer primary key check(slot=1), boot text, issued real, package text);',
-    custody.SCHEMA
+    custody.SCHEMA, custody.LIVE_SCHEMA
 ]
 
 
@@ -102,7 +102,7 @@ def policy(root, db, nonce, job, raw):
     return data
 
 
-def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None):
+def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None, respond=None):
     role = ROLES[op]
     with (root/'lock').open('rb') as lock, contextlib.closing(
             sqlite3.connect(f'{root.absolute().as_uri()}/db?mode=rw',uri=True)) as db:
@@ -131,7 +131,7 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             db.commit()
             return reason
 
-        epoch, pub = sql('select epoch,pub from custody order by epoch desc limit 1').fetchone()
+        epoch, pub, live = sql('select epoch,pub,live from custody order by epoch desc limit 1').fetchone()
         if op=='rescue' and epoch:
             return record('bearer-disabled',actor='unknown',name='-')
         if role=='officer' and not (root/'officer.hash').exists():
@@ -152,12 +152,14 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             else:
                 if not epoch or pub is not None:
                     return record('revoke-first')
+                if live and op!='enroll-live':
+                    return record('live-required')
                 if not custody.public_key(raw):
                     return record('invalid-key')
                 if sql('select 1 from custody where pub=?',(raw,)).fetchone():
                     return record('retired-key')
                 new = raw
-            sql('insert into custody values(?,?)',(epoch+1,new))
+            sql('insert into custody values(?,?,?)',(epoch+1,new,int(live or op=='enroll-live')))
             hook('staged')
             result = record('revoked' if new is None else 'enrolled','HOLD')
             hook('committed')
@@ -178,8 +180,12 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                 record('interrupted','HOLD',actor='system',name=old)
         state = sql('select mode from state').fetchone()[0]
         if op=='audit':
-            return dict(mode=state,epoch=epoch,signer=digest(pub) if pub else None,events=sql('select * from log order by seq desc limit 100').fetchall())
-        if op in ('restore','rescue','complete'):
+            return dict(mode=state,epoch=epoch,live=bool(live),signer=digest(pub) if pub else None,events=sql('select * from log order by seq desc limit 100').fetchall())
+        if op in ('restore','rescue','complete','finish'):
+            if op=='complete' and live:
+                return record('live-required')
+            if op=='finish' and (not live or not pub):
+                return record('no-live-signer')
             if op=='complete' and (not pub or len(raw)!=64):
                 return record('invalid-approval')
             if op=='restore' and epoch and not pub:
@@ -213,6 +219,19 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                 return record('window-expired','HOLD')
             elif grant[2]!=pin:
                 return record('package-changed','HOLD')
+            if op=='finish':
+                body = custody.envelope(custody.request(epoch,pub,grant),secrets.token_hex(32))
+                # The nonce exists only under this lock. Never load it from backup.
+                try:
+                    raw = respond(body) if respond else b''
+                    if not isinstance(raw,bytes) or len(raw)!=64:
+                        raw = b''
+                        return record('live-unavailable','HOLD')
+                    if not custody.approved(pub,body,raw):
+                        return record('live-rejected','HOLD')
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    return record('live-unavailable','HOLD')
+                hook('answered')
             if op=='complete':
                 try:
                     if not custody.approved(pub,custody.request(epoch,pub,grant),raw):
@@ -268,6 +287,14 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
         return record('done','READY')
 
 
+def pipe_response(body):
+    import select
+    print(encode(body).decode(),flush=True)
+    if not select.select([sys.stdin],[],[],3)[0]:
+        raise TimeoutError
+    return os.read(sys.stdin.fileno(),65)
+
+
 if __name__=='__main__':
     os.umask(0o077)
     root = Path(sys.argv[1]).resolve()
@@ -277,9 +304,12 @@ if __name__=='__main__':
     else:
         token = sys.stdin.buffer.readline(66).rstrip(b'\n')
         args = sys.argv[3:]
-        if len(args)!={'issue':1,'audit':0,'restore':0,'rescue':0,'run':2,'enroll':1,'revoke':1,'complete':0}[op]:
+        if len(args)!={'issue':1,'audit':0,'restore':0,'rescue':0,'run':2,'enroll':1,'revoke':1,'complete':0,'finish':0,'enroll-live':1}[op]:
             sys.exit('invalid arguments')
-        value = execute(root,token,op,*args,raw=sys.stdin.buffer.read(4097))
+        if op=='finish':
+            value = execute(root,token,op,respond=pipe_response)
+        else:
+            value = execute(root,token,op,*args,raw=sys.stdin.buffer.read(4097))
         print(json.dumps(value))
         sys.exit(0 if isinstance(value,dict) or value in
                  ('done','already-done','restored','already-restored') else 2)

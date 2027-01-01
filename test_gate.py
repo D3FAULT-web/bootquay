@@ -164,7 +164,7 @@ class Lab(unittest.TestCase):
         gate.migrate(db)
         gate.migrate(db)
         self.assertEqual(db.execute('select result,evidence from log').fetchone(),('old',''))
-        db.execute('pragma user_version=5')
+        db.execute('pragma user_version=6')
         self.assertRaises(ValueError,gate.migrate,db)
         db.close()
 

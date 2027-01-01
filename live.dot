@@ -1,0 +1,24 @@
+digraph live {
+ graph [bgcolor="#f5f7fa",pad=.35,rankdir=TB,nodesep=.42,ranksep=.38,fontname="Helvetica-Bold",fontsize=21,fontcolor="#182d46",label="BootQuay   /   One repair, one live response\n ",labelloc=t]
+ node [shape=box,style="filled,rounded",fontname="Helvetica",fontsize=13,margin=".20,.12",fillcolor="white",color="#adc0d1",fontcolor="#10293c"]
+ edge [color="#526f85",arrowsize=.7,fontname="Helvetica",fontsize=11,fontcolor="#253c55"]
+ officer [label="Officer\nRevoke and pin a public key"]
+ hold [label="Worker unavailable   /   HOLD\nCheck release signature and pin"]
+ db [label="SQLite snapshot\nEpoch, public key, grant",fillcolor="#e1eaf4"]
+ gate [label="Controller under lock\nGenerate a fresh 32-byte nonce",fillcolor="#15334d",fontcolor="white"]
+ sig [label="One-use signer\nCheck scope and sign once",fillcolor="#d5eee9"]
+ stale [label="Copied response\nWrong nonce → HOLD",fillcolor="#ffe6dc",color="#de9378"]
+ fix [label="Verify signature and deadline\nRecord intent → replace → read back"]
+ verify [label="RECHECK   /   Worker returns\nCollect and verify fresh evidence"]
+ job [label="READY   /   Checked output",fillcolor="#126352",fontcolor="white"]
+ officer -> db
+ hold -> db
+ db -> gate [label=" restore grant only"]
+ gate -> sig [label=" exact request + nonce"]
+ sig -> gate [label=" Ed25519"]
+ gate -> stale [label=" reject"]
+ gate -> fix [label=" accept"]
+ fix -> verify -> job
+ {rank=same;sig;gate}
+ {rank=same;fix;stale}
+}
