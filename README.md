@@ -1,5 +1,31 @@
 # BootQuay
 
+**0.6.0 · LAB-VALIDATED for supervised local software · 2027-01-03-B**
+
+A live signer answered a fresh challenge after its authority had been revoked. Restoring the node database had restored the old list of approvers. BootQuay now offers a supervised API that compares that list with a separately retained SQLite history before admitting work or recovery.
+
+![Witness and recovery path](witness.svg)
+
+On disposable x86-64 Linux, use a non-root account with [the recorded runtimes](runtime.lock). Run the paired demo with one command.
+
+```bash
+python3 -B drill.py
+```
+
+Recompute the saved measurements with `python3 -B drill_summary.py evidence/v6/{raw,repeat}.jsonl` in Bash. Run `bash check.sh` for clean builds, tests and fresh trials.
+
+| Restored authority | Local writes | With witness | Median return with witness |
+|---|---:|---:|---:|
+| Pre-enrollment bearer | 10/10 | 0/10 | 373.94 ms |
+| Retired live signer | 10/10 | 0/10 | 369.55 ms |
+| Current live signer | 10/10 | 10/10 | 329.27 ms |
+
+All 60 runs ended with independently checked output after any required correction. Clean median repair was 89.54 ms locally and 98.48 ms with the witness. One separate outage test held a healthy job until access returned. Joint rollback restored retired authority. This is an opt-in software control. It does not attest hardware or prevent same-generation rollback. No pilot recommendation.
+
+Read the [acceptance plan and runbook](WITNESS.md), [source register](claims.md) and [raw summary](evidence/v6/summary.txt). The following historical instructions operate without the new witness.
+
+## Previous live signer protocol
+
 **0.5.0 · LAB-VALIDATED for local software · 2027-01-02-B**
 
 An offline recovery approval worked twice when a backup restored its unused grant. Even a one-use signer that refused direct key access could leave a reusable signature behind. Live emergency completion now asks the signer a fresh question inside the controller lock. The answer expires with that attempt.

@@ -55,3 +55,7 @@ python3 replay_summary.py "$tmp/effects"
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     (cd "$tmp/clean" && python3 ceremony.py --split-uid)
 fi
+python3 drill_summary.py evidence/v6/{raw,repeat}.jsonl > "$tmp/drill"
+diff -u evidence/v6/summary.txt "$tmp/drill"
+(cd "$tmp/clean" && python3 drill.py) > "$tmp/fresh"
+python3 drill_summary.py "$tmp/fresh"
