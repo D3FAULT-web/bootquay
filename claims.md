@@ -62,3 +62,14 @@ The preceding observations belong to 0.1.0. Its five external links were reopene
 | Observation | A protected detached signer denied key opens while previously captured approvals still restored the file after a ledger rewind. Live challenges rejected the copies in both passes. | [First pass](evidence/v5/raw.jsonl), [second pass](evidence/v5/repeat.jsonl), [calculation](replay_summary.py), [full local check](evidence/v5/check.txt) |
 | Inference | Separating the secret and requiring fresh authority at the instant of use address distinct failures. | [Scope and controls](LIVE.md) |
 | Untested | Whole-host rollback, long-lived independent custody, hardware evidence, external audit completeness and officer loss recovery. | No pilot claim. |
+
+## 0.6.0 • accessed 2027-01-03 WIB
+
+| Class | Scope | Basis |
+|---|---|---|
+| Source | A signed unpredictable nonce places signing after challenge issuance. Claims may be older. | [RFC 9334, January 2023, §10.2](https://www.rfc-editor.org/rfc/rfc9334.html) |
+| Source | Recovery belongs alongside protection and detection. | [NIST SP 800-193, final May 2018, Abstract](https://csrc.nist.gov/pubs/sp/800/193/final) |
+| Source | SQLite describes coordinated multi-file commit via a super-journal. Our two connections deliberately commit separately. | [SQLite 3, Atomic Commit, §5, live edition](https://www.sqlite.org/atomiccommit.html) |
+| Observation | Unused live authority and bearer grants both allowed stale writes in the local arm. | [First pass](evidence/v6/raw.jsonl), [repeat](evidence/v6/repeat.jsonl), [summary](evidence/v6/summary.txt) |
+| Inference | Keep authority history outside the node restore domain. Freshness of a response alone cannot show the signer is still authorized. | [Design and limits](WITNESS.md) |
+| Untested | Independent physical custody, trusted firmware, TPM quotes, event log replay, common power loss, hostile service administrator. | Same-host software only. |

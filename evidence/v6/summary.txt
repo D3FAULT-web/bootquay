@@ -1,0 +1,7 @@
+arm case writes/n median_decision_ms median_return_ms max_return_ms jobs
+local clean 10/10 89.54 298.15 447.69 10
+local bearer 10/10 14.45 399.99 561.89 10
+local live 10/10 45.44 351.23 502.33 10
+witness clean 10/10 98.48 329.27 442.48 10
+witness bearer 0/10 1.00 373.94 690.63 10
+witness live 0/10 0.79 369.55 471.05 10

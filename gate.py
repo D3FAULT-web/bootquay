@@ -102,9 +102,12 @@ def policy(root, db, nonce, job, raw):
     return data
 
 
-def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None, respond=None):
-    role = ROLES[op]
-    with (root/'lock').open('rb') as lock, contextlib.closing(
+def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None, respond=None, *, vault=None):
+    privileged = op in ('sync','recover-officer','history')
+    role = ('observer' if op=='history' else 'trustee') if privileged else ROLES[op]
+    if vault is None and (privileged or os.path.lexists(root/'witnessed')):
+        return 'witness-required'
+    with contextlib.ExitStack() as stack, (root/'lock').open('rb') as lock, contextlib.closing(
             sqlite3.connect(f'{root.absolute().as_uri()}/db?mode=rw',uri=True)) as db:
         end = time.monotonic()+6
         while True:
@@ -131,14 +134,23 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
             db.commit()
             return reason
 
+        if vault is not None:
+            import witness
+            try:
+                ext = witness.open_store(stack,vault)
+                result = witness.check(root,db,ext,token,op,job,raw,role,hook)
+            except (OSError,sqlite3.Error,ValueError,TypeError):
+                return 'witness-unavailable'
+            if result is not None:
+                return result
         epoch, pub, live = sql('select epoch,pub,live from custody order by epoch desc limit 1').fetchone()
         if op=='rescue' and epoch:
             return record('bearer-disabled',actor='unknown',name='-')
-        if role=='officer' and not (root/'officer.hash').exists():
+        if vault is None and role=='officer' and not (root/'officer.hash').exists():
             return record('not-enrolled',actor='unknown',name='-')
         if op=='rescue' and not (root/'custodian.hash').exists():
             return record('not-enrolled',actor='unknown',name='-')
-        if not hmac.compare_digest(digest(token).encode(),read(root/(role+'.hash'))):
+        if vault is None and not hmac.compare_digest(digest(token).encode(),read(root/(role+'.hash'))):
             return record('forbidden',actor='unknown',name='-')
         if role=='officer':
             if not re.fullmatch('[0-9]{1,8}', job) or job != str(epoch):
@@ -159,6 +171,11 @@ def execute(root, token, op, job='-', nonce='', raw=b'', hook=lambda point: None
                 if sql('select 1 from custody where pub=?',(raw,)).fetchone():
                     return record('retired-key')
                 new = raw
+            if vault is not None:
+                try:
+                    witness.advance(ext,epoch+1,new,op,hook)
+                except sqlite3.Error:
+                    return 'witness-unavailable'
             sql('insert into custody values(?,?,?)',(epoch+1,new,int(live or op=='enroll-live')))
             hook('staged')
             result = record('revoked' if new is None else 'enrolled','HOLD')
